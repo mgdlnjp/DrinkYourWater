@@ -1,0 +1,10 @@
+# Identifiants de l'app pour fastlane. Les clés d'accès ne sont jamais dans Git (voir .gitignore).
+require "json"
+app_config = JSON.parse(File.read(File.expand_path("../app.json", __dir__)))["expo"]
+
+# Google Play : clé du compte de service, créée une fois dans la Play Console.
+json_key_file(File.expand_path("keys/play-store-key.json", __dir__))
+package_name(app_config["android"]["package"])
+
+# App Store : l'identifiant de l'app ; la clé d'API App Store Connect est lue dans le Fastfile.
+app_identifier(app_config["ios"]["bundleIdentifier"])

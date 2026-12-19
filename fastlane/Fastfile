@@ -1,0 +1,50 @@
+# DrinkYourWater : envoi des fiches et des builds vers les stores.
+# Rien ici ne publie l'app ni ne l'envoie en validation : brouillons et tests internes seulement.
+# Les builds eux-mêmes sont faits par EAS (`eas build`), fastlane s'occupe de l'envoi et des fiches.
+default_platform(:android)
+
+KEYS = File.expand_path("keys", __dir__)
+
+platform :android do
+  desc "Vérifie que la clé Google Play fonctionne (ne change rien)"
+  lane :check do
+    validate_play_store_json_key
+  end
+
+  desc "Envoie les textes et les images de la fiche Google Play, dans toutes les langues"
+  lane :metadata do |options|
+    upload_to_play_store(
+      skip_upload_apk: true,
+      skip_upload_aab: true,
+      skip_upload_changelogs: true,
+      validate_only: options[:dry] == true || options[:dry] == "true"
+    )
+  end
+
+  desc "Envoie un build (.aab fait par EAS) en test interne, sous forme de brouillon"
+  lane :internal do |options|
+    aab = options[:aab] || UI.user_error!("Indique le fichier : fastlane android internal aab:chemin/vers/app.aab")
+    upload_to_play_store(
+      aab: aab,
+      track: "internal",
+      release_status: "draft",
+      skip_upload_metadata: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+end
+
+platform :ios do
+  desc "Envoie les textes et les captures de la fiche App Store, sans envoyer l'app en validation"
+  lane :metadata do
+    deliver(
+      api_key_path: File.join(KEYS, "app-store-connect.json"),
+      skip_binary_upload: true,
+      submit_for_review: false,
+      automatic_release: false,
+      force: true,
+      run_precheck_before_submit: false
+    )
+  end
+end
